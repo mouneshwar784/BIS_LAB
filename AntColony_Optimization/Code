@@ -1,0 +1,79 @@
+
+import numpy as np
+import random
+
+# Distance matrix
+dist_mat = np.array([
+    [0, 2, 2, 5],
+    [2, 0, 3, 4],
+    [2, 3, 0, 1],
+    [5, 4, 1, 0]
+])
+
+n = len(dist_mat)
+n_ants = 5
+iters = 50
+
+# Initialize pheromones
+pheromones = np.ones((n, n))
+
+best_tour = None
+best_dist = float('inf')
+
+# ACO algorithm
+for _ in range(iters):
+
+    tours, dists = [], []
+
+    for _ in range(n_ants):
+
+        # Random starting city
+        tour = [random.randint(0, n - 1)]
+
+        while len(tour) < n:
+
+            curr = tour[-1]
+
+            # Find unvisited cities
+            unv = [c for c in range(n) if c not in tour]
+
+            # Calculate probabilities
+            probs = [
+                pheromones[curr][c] * (1.0 / dist_mat[curr][c]) ** 2
+                for c in unv
+            ]
+
+            # Select next city
+            tour.append(
+                int(np.random.choice(unv, p=np.array(probs) / sum(probs)))
+            )
+
+        # Calculate total distance (including return to start)
+        d = sum(
+            dist_mat[tour[i]][tour[(i + 1) % n]]
+            for i in range(n)
+        )
+
+        tours.append(tour)
+        dists.append(d)
+
+        # Update best tour
+        if d < best_dist:
+            best_dist = d
+            best_tour = tour.copy()
+
+    # Evaporate pheromones
+    pheromones *= 0.5
+
+    # Deposit pheromones
+    for tour, d in zip(tours, dists):
+        for i in range(n):
+            u, v = tour[i], tour[(i + 1) % n]
+
+            pheromones[u][v] += 1.0 / d
+            pheromones[v][u] += 1.0 / d
+
+
+# Output
+print("Best Tour:", best_tour + [best_tour[0]])
+print("Minimum distance:", best_dist)
