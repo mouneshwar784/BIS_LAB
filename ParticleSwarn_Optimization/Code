@@ -1,0 +1,60 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Objective function (minimize)
+def sphere(x):
+    return np.sum(x ** 2)
+
+
+# Particle Swarm Optimization
+def pso(f, dim=2, lb=-5.12, ub=5.12,
+        n=30, iters=100, w=0.7, c1=1.5, c2=1.5):
+
+    # Initialize positions and velocities
+    x = np.random.uniform(lb, ub, (n, dim))
+    v = np.random.uniform(-1, 1, (n, dim))
+
+    pbest, pfit = x.copy(), np.array([f(p) for p in x])
+
+    g = pbest[np.argmin(pfit)].copy()
+    gfit = pfit.min()
+
+    history = [gfit]
+
+    # Iterate
+    for i in range(iters):
+
+        r1, r2 = np.random.rand(n, dim), np.random.rand(n, dim)
+
+        # Update velocity and position
+        v = (w * v + c1 * r1 * (pbest - x)
+             + c2 * r2 * (g - x))
+
+        x = np.clip(x + v, lb, ub)
+
+        fit = np.array([f(p) for p in x])
+
+        # Update personal best
+        better = fit < pfit
+        pbest[better], pfit[better] = x[better], fit[better]
+
+        # Update global best
+        if pfit.min() < gfit:
+            gfit = pfit.min()
+            g = pbest[np.argmin(pfit)].copy()
+
+        history.append(gfit)
+
+        if (i + 1) % 10 == 0:
+            print(f"Iter {i+1}: Best fitness = {gfit:.8f}")
+
+    return g, gfit, history
+
+
+# Run PSO
+best_pos, best_fit, history = pso(sphere)
+
+# Output
+print("\nBest position:", best_pos)
+print("Best fitness:", best_fit)
