@@ -1,0 +1,81 @@
+
+import math
+import numpy as np
+
+# Cuckoo Search Algorithm
+def cuckoo_search(f, dim, lb, ub, n=25, iter=100, pa=0.25):
+
+    # Initialize nests randomly
+    nest = np.random.uniform(lb, ub, (n, dim))
+
+    # Evaluate fitness
+    fit = np.array([f(x) for x in nest])
+
+    # Find best nest
+    best = nest[np.argmin(fit)]
+
+    beta = 1.5
+
+    # Levy flight parameter
+    sigma = (
+        math.gamma(1 + beta)
+        * math.sin(math.pi * beta / 2)
+        / (
+            math.gamma((1 + beta) / 2)
+            * beta
+            * 2 ** ((beta - 1) / 2)
+        )
+    ) ** (1 / beta)
+
+    # Main iterations
+    for _ in range(iter):
+
+        # Generate new solutions using Levy flight
+        new_nest = np.clip(
+            nest + 0.01 * (
+                np.random.normal(0, sigma, (n, dim))
+                / np.abs(np.random.normal(0, 1, (n, dim))) ** (1 / beta)
+            ) * (nest - best),
+            lb,
+            ub
+        )
+
+        # Evaluate new solutions
+        for i in range(n):
+            if f(new_nest[i]) < fit[i]:
+                nest[i], fit[i] = new_nest[i], f(new_nest[i])
+
+        # Abandon some nests and create new solutions
+        new_nest = np.clip(
+            nest
+            + (np.random.rand(n, dim) < pa)
+            * np.random.rand(n, dim)
+            * (nest[np.random.permutation(n)]
+               - nest[np.random.permutation(n)]),
+            lb,
+            ub
+        )
+
+        # Evaluate new solutions
+        for i in range(n):
+            if f(new_nest[i]) < fit[i]:
+                nest[i], fit[i] = new_nest[i], f(new_nest[i])
+
+        # Update best solution
+        best = nest[np.argmin(fit)].copy()
+
+    return best, f(best)
+
+
+# Target function
+target = np.array([1.0, 2.0, 3.0])
+
+best_pos, best_score = cuckoo_search(
+    lambda x: np.sum((x - target) ** 2),
+    3,
+    -10,
+    10
+)
+
+# Output
+print(f"Best: {best_pos}, Error: {best_score}")
