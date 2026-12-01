@@ -1,0 +1,68 @@
+
+import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+from sklearn.preprocessing import StandardScaler
+
+# Load Iris dataset
+X, y = load_iris(return_X_y=True)
+
+# Standardize the data
+X = StandardScaler().fit_transform(X)
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Initialize parameters
+n, d = 10, 15
+P = np.random.uniform(-1, 1, (n, d))
+
+
+# Fitness function
+def fit(w):
+    return np.mean(
+        np.argmax(X_train @ w[:12].reshape(4, 3) + w[12:], axis=1) != y_train
+    )
+
+
+# Initialize best score
+best_score = float('inf')
+best = None
+
+# Grey Wolf Optimization
+for t in range(50):
+
+    # Evaluate fitness
+    F = np.array([fit(w) for w in P])
+
+    # Select alpha, beta and delta wolves
+    leaders = P[np.argsort(F)[:3]].copy()
+
+    if F.min() < best_score:
+        best_score = F.min()
+        best = leaders[0].copy()
+
+    # Update parameter a
+    a = 2 - 2 * t / 50
+
+    # Update positions
+    for i in range(n):
+        P[i] = np.mean([
+            L - (2 * a * np.random.rand(d) - a)
+            * np.abs(2 * np.random.rand(d) * L - P[i])
+            for L in leaders
+        ], axis=0)
+
+
+# Extract weights and bias
+W, b = best[:12].reshape(4, 3), best[12:]
+
+# Predict output
+pred = np.argmax(X_test @ W + b, axis=1)
+
+# Display results
+print("Best Fitness:", best_score)
+print("Accuracy:", accuracy_score(y_test, pred) * 100, "%")
