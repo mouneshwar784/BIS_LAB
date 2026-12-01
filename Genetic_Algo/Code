@@ -1,0 +1,65 @@
+
+import random
+
+# Define the fitness function
+def fitness(x):
+    return x ** 2
+
+
+# Initialize parameters
+population_size = 10
+generations = 50
+mutation_rate = 0.1
+crossover_rate = 0.8
+min_value = 0
+max_value = 31
+
+
+# Create initial population
+population = [
+    random.randint(min_value, max_value)
+    for _ in range(population_size)
+]
+
+
+# Genetic Algorithm
+for generation in range(generations):
+
+    # Evaluate fitness and preserve the best individual
+    best = max(population, key=fitness)
+    new_population = [best]
+
+    while len(new_population) < population_size:
+
+        # Selection (Tournament Selection)
+        def select_parent():
+            candidates = random.sample(population, 3)
+            return max(candidates, key=fitness)
+
+        parent1 = select_parent()
+        parent2 = select_parent()
+
+        # Crossover
+        if random.random() < crossover_rate:
+            child = (parent1 + parent2) // 2
+        else:
+            child = random.choice([parent1, parent2])
+
+        # Mutation
+        if random.random() < mutation_rate:
+            child += random.choice([-1, 1])
+
+        # Keep solution within allowed range
+        child = max(min_value, min(max_value, child))
+
+        new_population.append(child)
+
+    # Create the next generation
+    population = new_population
+
+
+# Output the best solution
+best_solution = max(population, key=fitness)
+
+print("Best solution (x):", best_solution)
+print("Maximum value f(x):", fitness(best_solution))
