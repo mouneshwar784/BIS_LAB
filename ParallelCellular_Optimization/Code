@@ -1,0 +1,57 @@
+
+import numpy as np
+
+grid = np.array([
+    [0,0,0,1,0],
+    [1,1,0,1,0],
+    [0,0,0,0,0],
+    [0,1,1,1,0],
+    [0,0,0,0,0]
+])
+
+start, goal = (0,0), (4,4)
+n, m = grid.shape
+d = np.full((n,m), np.inf)
+d[start] = 0
+
+for _ in range(n*m):
+    new = d.copy()
+
+    for r in range(n):
+        for c in range(m):
+            if grid[r,c] == 0:
+                neighbors = [
+                    (r+dr,c+dc)
+                    for dr,dc in [(0,1),(1,0),(0,-1),(-1,0)]
+                    if 0 <= r+dr < n and 0 <= c+dc < m
+                    and grid[r+dr,c+dc] == 0
+                ]
+
+                if (r,c) != start:
+                    new[r,c] = min(
+                        [d[r,c]] +
+                        [d[x,y]+1 for x,y in neighbors]
+                    )
+
+    if np.array_equal(d,new):
+        break
+    d = new
+
+path, p = [], goal
+
+if d[goal] != np.inf:
+    while p != start:
+        path.append(p)
+        r,c = p
+        p = min(
+            [(r+dr,c+dc) for dr,dc in
+             [(0,1),(1,0),(0,-1),(-1,0)]
+             if 0 <= r+dr < n and 0 <= c+dc < m
+             and grid[r+dr,c+dc] == 0],
+            key=lambda x: d[x]
+        )
+    path.append(start)
+    print("Robot Path:",path[::-1])
+    print("Minimum Distance:",d[goal])
+else:
+    print("No path found")
